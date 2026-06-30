@@ -1,0 +1,478 @@
+
+html_content = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sunflower.CODE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d1117;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .title {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFD700;
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            z-index: 100;
+            letter-spacing: 2px;
+        }
+
+        .title span {
+            color: #ff7b72;
+        }
+
+        /* Code overlay panel */
+        .code-panel {
+            position: absolute;
+            right: 20px;
+            top: 80px;
+            width: 280px;
+            background: rgba(22, 27, 34, 0.9);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 16px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .code-panel .header {
+            color: #8b949e;
+            font-size: 0.75rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .code-panel .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot.red { background: #ff5f56; }
+        .dot.yellow { background: #ffbd2e; }
+        .dot.green { background: #27c93f; }
+
+        .code-line {
+            font-size: 0.8rem;
+            line-height: 1.8;
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.5s ease;
+        }
+
+        .code-line.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .code-line .comment { color: #58a6ff; }
+        .code-line .keyword { color: #ff7b72; }
+        .code-line .string { color: #a5d6ff; }
+        .code-line .func { color: #d2a8ff; }
+        .code-line .number { color: #79c0ff; }
+        .code-line .var { color: #7ee787; }
+
+        /* Sunflower SVG */
+        .sunflower-svg {
+            width: 600px;
+            height: 600px;
+        }
+
+        .stem {
+            stroke: #228B22;
+            stroke-width: 6;
+            fill: none;
+            stroke-linecap: round;
+            stroke-dasharray: 200;
+            stroke-dashoffset: 200;
+            animation: growStem 2s ease-out forwards;
+        }
+
+        @keyframes growStem {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .leaf {
+            fill: #228B22;
+            stroke: #006400;
+            stroke-width: 1;
+            opacity: 0;
+            transform-origin: center bottom;
+            animation: unfurlLeaf 1s ease-out forwards;
+        }
+
+        .leaf.right {
+            animation-delay: 1.5s;
+        }
+
+        @keyframes unfurlLeaf {
+            0% { opacity: 0; transform: scale(0) rotate(-20deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+
+        .petal {
+            opacity: 0;
+            transform-origin: 300px 200px;
+            animation: bloomPetal 0.8s ease-out forwards;
+        }
+
+        @keyframes bloomPetal {
+            0% { opacity: 0; transform: scale(0) rotate(0deg); }
+            60% { opacity: 0.9; transform: scale(1.1) rotate(5deg); }
+            100% { opacity: 0.95; transform: scale(1) rotate(0deg); }
+        }
+
+        .seed {
+            opacity: 0;
+            animation: appearSeed 0.3s ease-out forwards;
+        }
+
+        @keyframes appearSeed {
+            0% { opacity: 0; transform: scale(0); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .center-disc {
+            fill: #5D4037;
+            opacity: 0;
+            animation: fadeIn 0.5s ease-out 2s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Glow effect */
+        .glow {
+            filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.3));
+        }
+
+        /* Interactive controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #30363d;
+            border-color: #58a6ff;
+            color: #58a6ff;
+        }
+
+        /* Stats */
+        .stats {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            color: #8b949e;
+            font-size: 0.75rem;
+            z-index: 100;
+        }
+
+        .stats div {
+            margin: 4px 0;
+        }
+
+        .stats .value {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .code-panel { display: none; }
+            .sunflower-svg { width: 90vw; height: 90vw; }
+            .title { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">☀️ SUNFLOWER<span>.CODE</span></div>
+        
+        <div class="code-panel">
+            <div class="header">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                sunflower.py
+            </div>
+            <div class="code-line" data-delay="500">
+                <span class="comment"># Sunflower Generator</span>
+            </div>
+            <div class="code-line" data-delay="800">
+                <span class="keyword">import</span> numpy <span class="keyword">as</span> np
+            </div>
+            <div class="code-line" data-delay="1200">
+                <span class="var">golden_angle</span> = <span class="number">π</span> * (<span class="number">3</span> - <span class="number">√5</span>)
+            </div>
+            <div class="code-line" data-delay="1600">
+                <span class="keyword">for</span> i <span class="keyword">in</span> <span class="func">range</span>(<span class="var">n_seeds</span>):
+            </div>
+            <div class="code-line" data-delay="2000">
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="var">r</span> = <span class="number">0.12</span> * <span class="func">√</span>i
+            </div>
+            <div class="code-line" data-delay="2400">
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="var">θ</span> = i * <span class="var">golden_angle</span>
+            </div>
+            <div class="code-line" data-delay="2800">
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="var">x</span> = r * <span class="func">cos</span>(θ)
+            </div>
+            <div class="code-line" data-delay="3200">
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="var">y</span> = r * <span class="func">sin</span>(θ)
+            </div>
+            <div class="code-line" data-delay="3600">
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="func">draw_seed</span>(x, y)
+            </div>
+            <div class="code-line" data-delay="4200">
+                <span class="comment"># Bloom complete ✿</span>
+            </div>
+        </div>
+
+        <svg class="sunflower-svg" viewBox="0 0 600 600" id="sunflower">
+            <!-- Stem -->
+            <path class="stem" d="M 300 600 Q 300 500 300 400" />
+            
+            <!-- Leaves -->
+            <path class="leaf" d="M 300 480 Q 220 440 200 400 Q 240 420 300 470" style="animation-delay: 1.2s;" />
+            <path class="leaf right" d="M 300 440 Q 380 400 400 360 Q 360 380 300 430" style="animation-delay: 1.8s;" />
+            
+            <!-- Center disc (background) -->
+            <circle class="center-disc" cx="300" cy="200" r="45" />
+            
+            <!-- Petals will be generated by JS -->
+            <g id="petals"></g>
+            
+            <!-- Seeds will be generated by JS -->
+            <g id="seeds"></g>
+        </svg>
+
+        <div class="stats">
+            <div>Seeds: <span class="value" id="seed-count">0</span></div>
+            <div>Petals: <span class="value" id="petal-count">0</span></div>
+            <div>Golden Angle: <span class="value">137.5°</span></div>
+            <div>φ (phi): <span class="value">1.618...</span></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="regenerate()">🔄 Regenerate</button>
+            <button class="btn" onclick="changeColor()">🎨 Color Theme</button>
+            <button class="btn" onclick="toggleGlow()">✨ Glow</button>
+        </div>
+    </div>
+
+    <script>
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+        const petalsGroup = document.getElementById('petals');
+        const seedsGroup = document.getElementById('seeds');
+        const seedCountEl = document.getElementById('seed-count');
+        const petalCountEl = document.getElementById('petal-count');
+        
+        const colorThemes = [
+            ['#FFD700', '#FFA500', '#FF8C00', '#DAA520', '#B8860B'],
+            ['#FF6B6B', '#FF8E8E', '#FFB4B4', '#FF4757', '#FF3838'],
+            ['#74B9FF', '#0984E3', '#00B894', '#00CEC9', '#81ECEC'],
+            ['#A29BFE', '#6C5CE7', '#FD79A8', '#FDCB6E', '#E17055'],
+            ['#FFFFFF', '#F5F5F5', '#E0E0E0', '#BDBDBD', '#9E9E9E']
+        ];
+        
+        let currentTheme = 0;
+        let glowEnabled = false;
+
+        function createPetal(angle, layer, delay, colors) {
+            const baseR = 50 + layer * 25;
+            const length = 60 + layer * 15;
+            const width = 18 + layer * 4;
+            
+            const cx = 300 + baseR * Math.cos(angle);
+            const cy = 200 + baseR * Math.sin(angle);
+            
+            // Create teardrop petal shape
+            const points = [];
+            const steps = 20;
+            for (let i = 0; i <= steps; i++) {
+                const t = (i / steps) * Math.PI * 2;
+                const px = cx + (length * Math.cos(t) * Math.cos(angle) - width * Math.sin(t) * Math.sin(angle) * 0.4);
+                const py = cy + (length * Math.cos(t) * Math.sin(angle) + width * Math.sin(t) * Math.cos(angle) * 0.4);
+                points.push(`${px},${py}`);
+            }
+            
+            const petal = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            petal.setAttribute('points', points.join(' '));
+            petal.setAttribute('fill', colors[(layer + Math.floor(angle * 3)) % colors.length]);
+            petal.setAttribute('stroke', '#B8860B');
+            petal.setAttribute('stroke-width', '0.8');
+            petal.setAttribute('class', 'petal glow');
+            petal.style.animationDelay = `${delay}s`;
+            
+            return petal;
+        }
+
+        function createSeed(i, totalSeeds, delay) {
+            const r = 0.6 * Math.sqrt(i);
+            const theta = i * goldenAngle;
+            const x = 300 + r * Math.cos(theta);
+            const y = 200 + r * Math.sin(theta);
+            const size = Math.max(1.5, 4 - r * 0.08);
+            
+            const colors = ['#8B4513', '#A0522D', '#CD853F', '#D2691E', '#5D4037'];
+            const color = colors[i % colors.length];
+            
+            const seed = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            seed.setAttribute('cx', x);
+            seed.setAttribute('cy', y);
+            seed.setAttribute('r', size);
+            seed.setAttribute('fill', color);
+            seed.setAttribute('stroke', '#3E2723');
+            seed.setAttribute('stroke-width', '0.5');
+            seed.setAttribute('class', 'seed');
+            seed.style.animationDelay = `${delay}s`;
+            
+            return seed;
+        }
+
+        function generateSunflower() {
+            // Clear previous
+            petalsGroup.innerHTML = '';
+            seedsGroup.innerHTML = '';
+            
+            const colors = colorThemes[currentTheme];
+            
+            // Generate petals (34 = Fibonacci number)
+            const nPetals = 34;
+            for (let i = 0; i < nPetals; i++) {
+                const angle = i * goldenAngle;
+                const layer = Math.floor(i / 8);
+                const delay = 2.5 + (i / nPetals) * 2;
+                const petal = createPetal(angle, layer, delay, colors);
+                petalsGroup.appendChild(petal);
+            }
+            
+            // Generate seeds (200 seeds)
+            const nSeeds = 200;
+            for (let i = 0; i < nSeeds; i++) {
+                const delay = 3.5 + (i / nSeeds) * 3;
+                const seed = createSeed(i, nSeeds, delay);
+                seedsGroup.appendChild(seed);
+            }
+            
+            // Animate counters
+            animateCounter(seedCountEl, 200, 4000);
+            animateCounter(petalCountEl, 34, 2500);
+        }
+
+        function animateCounter(el, target, duration) {
+            let current = 0;
+            const step = target / (duration / 16);
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                el.textContent = Math.floor(current);
+            }, 16);
+        }
+
+        function regenerate() {
+            // Reset animations
+            const svg = document.getElementById('sunflower');
+            const clone = svg.cloneNode(true);
+            svg.parentNode.replaceChild(clone, svg);
+            
+            // Re-get references after clone
+            const newPetals = document.getElementById('petals');
+            const newSeeds = document.getElementById('seeds');
+            
+            // Clear and regenerate
+            petalsGroup.innerHTML = '';
+            seedsGroup.innerHTML = '';
+            
+            generateSunflower();
+        }
+
+        function changeColor() {
+            currentTheme = (currentTheme + 1) % colorThemes.length;
+            regenerate();
+        }
+
+        function toggleGlow() {
+            glowEnabled = !glowEnabled;
+            document.querySelectorAll('.petal').forEach(p => {
+                p.style.filter = glowEnabled ? 'drop-shadow(0 0 10px rgba(255, 215, 0, 0.6))' : 'none';
+            });
+        }
+
+        // Animate code lines
+        function animateCodeLines() {
+            const lines = document.querySelectorAll('.code-line');
+            lines.forEach(line => {
+                const delay = parseInt(line.dataset.delay);
+                setTimeout(() => {
+                    line.classList.add('visible');
+                }, delay);
+            });
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            generateSunflower();
+            animateCodeLines();
+        });
+    </script>
+</body>
+</html>'''
+
+with open('/mnt/agents/output/index.html', 'w') as f:
+    f.write(html_content)
+
+print("✅ index.html created successfully!")
+print(f"File size: {len(html_content)} bytes")
